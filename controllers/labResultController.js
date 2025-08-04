@@ -117,7 +117,7 @@ exports.recordLabTestResult = async (req, res) => {
     labResult.notes = notes;
     labResult.resultDate = new Date();
     labResult.status = 'completed';
-    labResult.labTechnician = req.user.id;
+    labResult.labTechnician = req.staff.id;
     await labResult.save();
     
     res.json({ message: 'Lab test result recorded successfully', labResult });

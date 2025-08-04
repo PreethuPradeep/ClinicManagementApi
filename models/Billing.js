@@ -18,7 +18,7 @@ const billingSchema = new mongoose.Schema({
   },
   doctor: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
+    ref: 'Staff',
     required: true
   },
   consultationFee: {
@@ -84,7 +84,7 @@ const billingSchema = new mongoose.Schema({
   paidDate: Date,
   generatedBy: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
+    ref: 'Staff',
     required: true
   },
   notes: String,

@@ -3,12 +3,12 @@ const mongoose = require('mongoose');
 const labResultSchema = new mongoose.Schema({
   patient: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
+    ref: 'Staff',
     required: true
   },
   doctor: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
+    ref: 'Staff',
     required: true
   },
   labTest: {
@@ -43,7 +43,7 @@ const labResultSchema = new mongoose.Schema({
   },
   labTechnician: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'User'
+    ref: 'Staff'
   }
 }, { timestamps: true });
 

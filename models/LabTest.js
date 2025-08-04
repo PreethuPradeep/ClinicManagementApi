@@ -9,7 +9,7 @@ const LabTestSchema = new mongoose.Schema({
   appointmentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Appointment' },
   status: { type: String, enum: ['pending', 'in-progress', 'completed'], default: 'pending' },
   result: { type: String },
-  performedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, // lab technician
+  performedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Staff' }, // lab technician
   resultDate: { type: Date },
   isActive: { type: Boolean, default: true }
 }, { timestamps: true });

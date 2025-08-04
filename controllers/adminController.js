@@ -2,7 +2,7 @@ const Staff=require("../models/Staff");
 const generateStaffId=require("../utils/generateStaffId");
 const bcrypt=require("bcryptjs");
 const jwt=require("jsonwebtoken");
-const {generateToken}=require("../utils/generateToken");
+const generateToken=require("../utils/generateToken");
 
 
 // To add new staff
@@ -21,33 +21,29 @@ exports.addStaff = async (req, res) => {
       contactNo,
     } = req.body;
 
-    // 1. Age validation
     if (roleId == 2 && age < 25) {
       return res.status(400).json({ message: "Doctor must be at least 25 years of age." });
     } else if (roleId != 2 && age < 18) {
       return res.status(400).json({ message: "Age must be greater than 18." });
     }
 
-    // 2. Check for existing email
     const exist = await Staff.findOne({ email });
     if (exist) {
       return res.status(400).json({ message: "Staff already exists with this email." });
     }
 
-    // 3. Required doctor fields
     if (roleId == 2 && (!specializationId || !consultationFee || !workingDays)) {
       return res.status(400).json({
         message: "Doctor must have specializationId, consultationFee, and workingDays.",
       });
     }
 
-    // 4. Hash password
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const plainPassword = password || 'default123';
+    console.log("Password to hash:", plainPassword);
+    const hashedPassword = await bcrypt.hash(plainPassword, 10);
 
-    // 5. Generate staffId
     const staffId = await generateStaffId(roleId);
 
-    // 6. Create new staff
     const newStaff = new Staff({
       staffId,
       name,
@@ -65,7 +61,6 @@ exports.addStaff = async (req, res) => {
 
     await newStaff.save();
 
-    // 7. Prepare safe data to return
     const cleaned = {
       staffId,
       name,
@@ -84,7 +79,7 @@ exports.addStaff = async (req, res) => {
     res.status(201).json({
       message: "Staff created successfully",
       staff: cleaned,
-      temporaryPassword: password, // optionally show plain password once for admin
+      temporaryPassword: plainPassword, // shows the plain password only once
     });
   } catch (err) {
     console.error("Error adding staff:", err);
@@ -94,6 +89,7 @@ exports.addStaff = async (req, res) => {
     res.status(500).json({ message: "Server error", error: err.message });
   }
 };
+
 
 // Staff/admin login
 exports.login = async (req, res) => {
@@ -113,7 +109,7 @@ exports.login = async (req, res) => {
       const token = jwt.sign(
         {
           email: process.env.ADMIN_EMAIL,
-          roleId: process.env.ADMIN_ROLE_ID.toString(),
+          roleId: process.env.ADMIN_ROLE_ID,
           isAdmin: true,
         },
         process.env.JWT_SECRET,
@@ -128,7 +124,7 @@ exports.login = async (req, res) => {
     }
 
     // 2. Staff login
-    const staff = await Staff.findOne({ email, roleId: parseInt(roleId), isActive: true });
+    const staff = await Staff.findOne({ email }).select('staffId email password roleId').lean();
     if (!staff) {
       return res.status(401).json({ message: "Staff not found or inactive" });
     }
@@ -140,10 +136,24 @@ exports.login = async (req, res) => {
     if (!staff._id) {
       return res.status(500).json({ message: "Staff record missing ID" });
     }
-    const token = generateToken({ id: staff._id.toString(),
+    console.log("Logging in staff:", staff);
+    console.log("staff.roleId:", staff.roleId); // NEW
+    console.log("typeof staff.roleId:", typeof staff.roleId); // NEW
+    console.log("Staff before token:", staff);
+    console.log("Staff before token:", {
+      staffId: staff.staffId,
       email: staff.email,
-    roleId: staff.roleId.toString()
+      roleId: staff.roleId,
+      typeofRoleId: typeof staff.roleId
     });
+
+const token = generateToken({
+  staffId: staff.staffId,
+  email: staff.email,
+  roleId: staff.roleId,
+});
+
+
 
     res.status(200).json({
       message: "Login successful",
@@ -156,7 +166,7 @@ exports.login = async (req, res) => {
       },
     });
   } catch (err) {
-    console.error("Login error:", err.message, err.stack); // ✅ log more details
+    console.error("Login error:", err.message, err.stack); // 
     res.status(500).json({ message: "Server Error", error: err.message });
 }
 ;
@@ -176,14 +186,13 @@ exports.resetPassword = async (req, res) => {
     const defaultPassword = "1234";
     const hashedPassword = await bcrypt.hash(defaultPassword, 10);
 
-    staff.password = hashedPassword;
+    staff.password = defaultPassword;
     await staff.save();
 
     res.status(200).json({
       success: true,
       message: `Password reset to default for ${staff.name}`,
-      staffId: staff.staffId,
-      newPassword: defaultPassword // ✅ Show plain password in response
+      staffId: staff.staffId
     });
   } catch (err) {
     console.error("Error in resetPassword:", err);
@@ -275,7 +284,7 @@ exports.updateStaff = async (req, res) => {
     res.status(500).json({ message: "Internal server error", error });
 }
 };
-//get SDtaff by id
+
 // Get staff by ID
 exports.getStaffById = async (req, res) => {
   try {

@@ -57,7 +57,7 @@ const patientSchema = new mongoose.Schema({
   },
   registeredBy: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
+    ref: 'Staff',
     required: true
   }
 }, { timestamps: true });

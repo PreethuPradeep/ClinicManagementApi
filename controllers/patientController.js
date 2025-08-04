@@ -1,56 +1,49 @@
 const Patient = require('../models/Patient');
 const { validationResult } = require('express-validator');
+const generateToken = require('../utils/generateToken');
 
 // Register Patient
 const registerPatient = async (req, res) => {
   try {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+    const { name, age, gender, address, contactNo, bloodGroup } = req.body;
+
+    const lastPatient = await Patient.findOne().sort({ createdAt: -1 });
+    let newPatientId = 'PAT001';
+    if (lastPatient && lastPatient.patientId) {
+      const lastId = parseInt(lastPatient.patientId.substring(3));
+      const nextId = lastId + 1;
+      newPatientId = `PAT${nextId.toString().padStart(3, '0')}`;
     }
 
-    const {
-      name,
-      email,
-      phone,
-      dateOfBirth,
-      gender,
-      address,
-      emergencyContact,
-      allergies,
-      bloodGroup
-    } = req.body;
+    console.log("req.staff in registerPatient:", req.staff);
+    const registeredBy = req.staff.id;
 
-    // Check if patient already exists
-    const existingPatient = await Patient.findOne({ email });
-    if (existingPatient) {
-      return res.status(400).json({ message: 'Patient with this email already exists' });
+    if (!registeredBy) {
+      return res.status(401).json({ message: "No staff ID" });
     }
-
-    const patient = new Patient({
+    if (!req.staff || !req.staff._id) {
+      return res.status(401).json({ message: "Staff not authenticated" });
+    }
+    const newPatient = new Patient({
+      patientId: newPatientId,
       name,
-      email,
-      phone,
-      dateOfBirth,
+      age,
       gender,
       address,
-      emergencyContact,
-      allergies,
+      contactNo,
       bloodGroup,
-      registeredBy: req.user._id
+      registeredBy,
     });
 
-    await patient.save();
-
-    res.status(201).json({
-      message: 'Patient registered successfully',
-      patient
-    });
+    const savedPatient = await newPatient.save();
+    res.status(201).json(savedPatient);
   } catch (error) {
-    console.error('Error registering patient:', error);
-    res.status(500).json({ message: 'Server error' });
+    console.error("Error registering patient:", error);
+    res.status(500).json({ message: "Server error", error });
   }
 };
+
+
 
 // Update Patient Information
 const updatePatient = async (req, res) => {
@@ -112,7 +105,9 @@ const getPatientById = async (req, res) => {
 // List All Patients
 const listAllPatients = async (req, res) => {
   try {
-    const { page = 1, limit = 10, search, status } = req.query;
+    const page = parseInt(req.query.page) || 1;
+  const limit = parseInt(req.query.limit) || 10;
+
     
     const query = {};
     

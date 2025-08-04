@@ -1,16 +1,24 @@
 const jwt = require('jsonwebtoken');
-const Staff=require("../models/Staff");
-//to allow only authorized roles
+const Staff = require("../models/Staff");
+
 exports.authorizeRoles = (allowedRoles) => {
   return (req, res, next) => {
-    const userRole = req.user?.roleId?.toString();
+    console.log("🔐 In authorizeRoles middleware");
+    console.log("👉 req.staff =", req.staff);
 
-    // Ensure allowedRoles is always an array of strings
+    if (!req.staff || req.staff.roleId === undefined) {
+      return res.status(401).json({ message: 'Unauthorized: Staff info missing or incomplete' });
+    }
+
+    const staffRole = req.staff.roleId.toString();
     const allowed = Array.isArray(allowedRoles)
       ? allowedRoles.map(r => r.toString())
       : [allowedRoles.toString()];
 
-    if (!allowed.includes(userRole)) {
+    console.log("✅ staffRole =", staffRole);
+    console.log("✅ allowed =", allowed);
+
+    if (!allowed.includes(staffRole)) {
       return res.status(403).json({ message: 'Forbidden: You do not have access to this resource.' });
     }
 
@@ -18,48 +26,63 @@ exports.authorizeRoles = (allowedRoles) => {
   };
 };
 
-//to allow if only token is entered
+
 exports.authenticateToken = async (req, res, next) => {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
+  const token = req.header("Authorization")?.replace("Bearer ", "");
   console.log("Incoming token:", token);
 
   if (!token) {
-    return res.status(401).json({ message: 'Access denied. Token missing.' });
+    return res.status(401).json({ message: "Access Denied: No token provided" });
   }
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = decoded;
-    // 🛠 Check if it's hardcoded admin
+    console.log("Decoded token:", decoded);
+
+    let staff; // Declare it at the top
+    let staffData;
+
     if (
       decoded.email === process.env.ADMIN_EMAIL &&
       decoded.roleId === process.env.ADMIN_ROLE_ID
     ) {
-      req.user = {
-        id: 'admin',
+      staffData = {
+        staffId: 'ADMIN',
         roleId: process.env.ADMIN_ROLE_ID,
         email: process.env.ADMIN_EMAIL,
         name: 'Admin',
       };
-      return next();
+    } else {
+      staff = await Staff.findOne({
+        email: decoded.email,
+        staffId: decoded.staffId,
+        roleId: parseInt(decoded.roleId)
+      });
+
+
+      if (!staff) {
+        console.log(" No staff found for email:", decoded.email);
+        return res.status(401).json({ message: "Invalid token: staff not found" });
+      }
+      if (!staff.roleId) {
+        console.log("staff.roleId is missing from DB staff:", staff);
+      }
+
+      console.log("Raw staff.roleId:", staff.roleId, typeof staff.roleId);
+      staffData = {
+        staffId: staff.staffId,
+        roleId: staff.roleId !== undefined ? staff.roleId.toString() : undefined,
+        email: staff.email,
+        name: staff.name,
+        id: staff._id.toString(),
+      };
+
     }
-    console.log("Decoded token:", decoded);
-    // 🧑‍⚕️ Otherwise, fetch real staff user
-    const staff = await Staff.findOne({ email: decoded.email });
 
-    if (!staff) {
-      return res.status(401).json({ message: "Invalid token" });
-    }
-
-    req.user = {
-      id: staff._id,
-      roleId: staff.roleId?.toString(),
-      email: staff.email,
-      name: staff.name,
-    };
-
+    req.staff = staffData;
+    console.log("req.staff in authenticateToken:", req.staff);
     next();
+
   } catch (error) {
     console.error("Auth Error:", error.message);
     return res.status(403).json({ message: "Invalid or expired token" });

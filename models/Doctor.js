@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 
 const DoctorSchema = new mongoose.Schema({
-  user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  Staff: { type: mongoose.Schema.Types.ObjectId, ref: 'Staff', required: true },
   licenseNumber: { type: String, unique: true },
   specialization: { type: mongoose.Schema.Types.ObjectId, ref: 'Specialization', required: true },
   experience: { type: Number, default: 0 },

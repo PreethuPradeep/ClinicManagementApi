@@ -113,8 +113,8 @@ exports.validateLabTestPrescriptionData = (data) => {
   return Object.keys(errors).length > 0 ? errors : null;
 };
 
-// User validation schema
-exports.validateUserData = (data) => {
+// Staff validation schema
+exports.validateStaffData = (data) => {
   const errors = {};
   
   // Required fields

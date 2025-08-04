@@ -13,7 +13,7 @@ const appointmentSchema = new mongoose.Schema({
   },
   doctor: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
+    ref: 'Staff',
     required: true
   },
   appointmentDate: {
@@ -53,12 +53,12 @@ const appointmentSchema = new mongoose.Schema({
   },
   scheduledBy: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
+    ref: 'Staff',
     required: true
   },
   cancelledBy: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'User'
+    ref: 'Staff'
   },
   cancellationReason: String,
   cancellationDate: Date

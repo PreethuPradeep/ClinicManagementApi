@@ -50,7 +50,7 @@ const generateAppointmentBill = async (req, res) => {
       insuranceDetails,
       dueDate: new Date(dueDate),
       notes,
-      generatedBy: req.user._id
+      generatedBy: req.staff._id
     });
 
     await billing.save();
