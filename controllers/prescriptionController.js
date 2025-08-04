@@ -1,27 +1,37 @@
 const MedicinePrescription = require('../models/MedicinePrescription');
+const { validationResult } = require('express-validator');
 const mongoose = require('mongoose');
-const { validateRequiredFields, validateObjectId, createValidationError, validateMedicinePrescriptionData } = require('../validation');
 
 // Create Medicine Prescription
 exports.createMedicinePrescription = async (req, res) => {
   try {
-    const prescriptionData = req.body;
-    
-    // Validate prescription data using schema
-    const validationErrors = validateMedicinePrescriptionData(prescriptionData);
-    if (validationErrors) {
-      return createValidationError(res, 'Validation failed', validationErrors);
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
     }
 
-    const prescription = new MedicinePrescription(prescriptionData);
+    const { consultation, appointmentId, patientId, medicineId, dosage, duration, instructions } = req.body;
+
+    const prescription = new MedicinePrescription({
+        consultation,
+        appointmentId,
+        doctor: req.staff.id, // Set the doctor from the authenticated user
+        patientId,
+        medicineId,
+        dosage,
+        duration,
+        instructions
+    });
+
     await prescription.save();
     
-    // Populate doctor info for response
-    await prescription.populate('doctor', '-password');
-    await prescription.populate('consultation');
-    
-    res.status(201).json({ message: 'Medicine prescription created successfully', prescription });
+    const populatedPrescription = await MedicinePrescription.findById(prescription._id)
+        .populate('doctor', 'name email')
+        .populate('consultation');
+
+    res.status(201).json({ message: 'Medicine prescription created successfully', prescription: populatedPrescription });
   } catch (err) {
+    console.error("Error creating medicine prescription:", err);
     if (err.name === 'ValidationError') {
       return res.status(400).json({ message: 'Validation error', error: err.message });
     }
@@ -35,17 +45,15 @@ exports.updateMedicinePrescription = async (req, res) => {
     const { prescriptionId } = req.params;
     const updateData = req.body;
     
-    // Validate ObjectId
-    const prescriptionIdError = validateObjectId(prescriptionId, 'prescription ID');
-    if (prescriptionIdError) {
-      return createValidationError(res, prescriptionIdError);
+    if (!mongoose.Types.ObjectId.isValid(prescriptionId)) {
+        return res.status(400).json({ message: 'Invalid prescription ID format' });
     }
     
     const prescription = await MedicinePrescription.findByIdAndUpdate(
       prescriptionId, 
       updateData, 
       { new: true, runValidators: true }
-    ).populate('doctor', '-password').populate('consultation');
+    ).populate('doctor', 'name email').populate('consultation');
     
     if (!prescription) {
       return res.status(404).json({ message: 'Prescription not found' });
@@ -53,6 +61,7 @@ exports.updateMedicinePrescription = async (req, res) => {
     
     res.json({ message: 'Medicine prescription updated successfully', prescription });
   } catch (err) {
+    console.error("Error updating medicine prescription:", err);
     if (err.name === 'ValidationError') {
       return res.status(400).json({ message: 'Validation error', error: err.message });
     }
@@ -66,79 +75,59 @@ exports.getPrescriptionsByAppointmentId = async (req, res) => {
     const { appointmentId } = req.params;
     
     if (!appointmentId) {
-      return createValidationError(res, 'Appointment ID is required');
+      return res.status(400).json({ message: 'Appointment ID is required' });
     }
     
     const prescriptions = await MedicinePrescription.find({ appointmentId: appointmentId })
-      .populate('doctor', '-password')
+      .populate('doctor', 'name email')
       .populate('consultation')
       .sort({ createdAt: -1 });
     
     res.json(prescriptions);
   } catch (err) {
+    console.error("Error getting prescriptions by appointment ID:", err);
     res.status(500).json({ message: 'Server error', error: err.message });
   }
 };
 
-// List Prescriptions by Patient (active and history)
+// List Prescriptions by Patient
 exports.listPrescriptionsByPatient = async (req, res) => {
   try {
     const { patientId } = req.params;
-    const { active = 'true' } = req.query; // Query parameter to filter active/inactive
     
     if (!patientId) {
-      return createValidationError(res, 'Patient ID is required');
+      return res.status(400).json({ message: 'Patient ID is required' });
     }
     
-    const query = { patientId: patientId };
-    
-    // If active parameter is provided, filter by isActive status
-    if (active === 'true') {
-      query.isActive = true;
-    } else if (active === 'false') {
-      query.isActive = false;
-    }
-    // If active is not specified, return all prescriptions
-    
-    const prescriptions = await MedicinePrescription.find(query)
-      .populate('doctor', '-password')
+    const prescriptions = await MedicinePrescription.find({ patientId: patientId, isActive: true })
+      .populate('doctor', 'name email')
       .populate('consultation')
       .sort({ createdAt: -1 });
     
     res.json(prescriptions);
   } catch (err) {
+    console.error("Error listing prescriptions by patient:", err);
     res.status(500).json({ message: 'Server error', error: err.message });
   }
 };
 
-// List Prescriptions by Doctor (active and history)
+// List Prescriptions by Doctor
 exports.listPrescriptionsByDoctor = async (req, res) => {
   try {
     const { doctorId } = req.params;
-    const { active = 'true' } = req.query; // Query parameter to filter active/inactive
-    
-    const doctorIdError = validateObjectId(doctorId, 'doctor ID');
-    if (doctorIdError) {
-      return createValidationError(res, doctorIdError);
+
+    if (!mongoose.Types.ObjectId.isValid(doctorId)) {
+        return res.status(400).json({ message: 'Invalid doctor ID format' });
     }
     
-    const query = { doctor: doctorId };
-    
-    // If active parameter is provided, filter by isActive status
-    if (active === 'true') {
-      query.isActive = true;
-    } else if (active === 'false') {
-      query.isActive = false;
-    }
-    // If active is not specified, return all prescriptions
-    
-    const prescriptions = await MedicinePrescription.find(query)
-      .populate('doctor', '-password')
+    const prescriptions = await MedicinePrescription.find({ doctor: doctorId, isActive: true })
+      .populate('doctor', 'name email')
       .populate('consultation')
       .sort({ createdAt: -1 });
     
     res.json(prescriptions);
   } catch (err) {
+    console.error("Error listing prescriptions by doctor:", err);
     res.status(500).json({ message: 'Server error', error: err.message });
   }
 };
@@ -147,14 +136,13 @@ exports.listPrescriptionsByDoctor = async (req, res) => {
 exports.getPrescriptionById = async (req, res) => {
   try {
     const { prescriptionId } = req.params;
-    
-    const prescriptionIdError = validateObjectId(prescriptionId, 'prescription ID');
-    if (prescriptionIdError) {
-      return createValidationError(res, prescriptionIdError);
+
+    if (!mongoose.Types.ObjectId.isValid(prescriptionId)) {
+        return res.status(400).json({ message: 'Invalid prescription ID format' });
     }
     
     const prescription = await MedicinePrescription.findById(prescriptionId)
-      .populate('doctor', '-password')
+      .populate('doctor', 'name email')
       .populate('consultation');
     
     if (!prescription) {
@@ -163,25 +151,25 @@ exports.getPrescriptionById = async (req, res) => {
     
     res.json(prescription);
   } catch (err) {
+    console.error("Error getting prescription by ID:", err);
     res.status(500).json({ message: 'Server error', error: err.message });
   }
 };
 
-// Soft delete prescription (set isActive to false)
+// Deactivate Prescription (Soft Delete)
 exports.deactivatePrescription = async (req, res) => {
   try {
     const { prescriptionId } = req.params;
-    
-    const prescriptionIdError = validateObjectId(prescriptionId, 'prescription ID');
-    if (prescriptionIdError) {
-      return createValidationError(res, prescriptionIdError);
+
+    if (!mongoose.Types.ObjectId.isValid(prescriptionId)) {
+        return res.status(400).json({ message: 'Invalid prescription ID format' });
     }
     
     const prescription = await MedicinePrescription.findByIdAndUpdate(
       prescriptionId,
       { isActive: false },
       { new: true }
-    ).populate('doctor', '-password').populate('consultation');
+    ).populate('doctor', 'name email').populate('consultation');
     
     if (!prescription) {
       return res.status(404).json({ message: 'Prescription not found' });
@@ -189,6 +177,7 @@ exports.deactivatePrescription = async (req, res) => {
     
     res.json({ message: 'Prescription deactivated successfully', prescription });
   } catch (err) {
+    console.error("Error deactivating prescription:", err);
     res.status(500).json({ message: 'Server error', error: err.message });
   }
-}; 
+};

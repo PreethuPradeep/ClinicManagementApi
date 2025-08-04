@@ -39,7 +39,6 @@ exports.addStaff = async (req, res) => {
     }
 
     const plainPassword = password || 'default123';
-    console.log("Password to hash:", plainPassword);
     const hashedPassword = await bcrypt.hash(plainPassword, 10);
 
     const staffId = await generateStaffId(roleId);
@@ -79,7 +78,7 @@ exports.addStaff = async (req, res) => {
     res.status(201).json({
       message: "Staff created successfully",
       staff: cleaned,
-      temporaryPassword: plainPassword, // shows the plain password only once
+      temporaryPassword: plainPassword,
     });
   } catch (err) {
     console.error("Error adding staff:", err);
@@ -100,7 +99,6 @@ exports.login = async (req, res) => {
   }
 
   try {
-    // 1. Admin hardcoded login (optional)
     if (
       email === process.env.ADMIN_EMAIL &&
       password === process.env.ADMIN_PASSWORD &&
@@ -123,8 +121,8 @@ exports.login = async (req, res) => {
       });
     }
 
-    // 2. Staff login
-    const staff = await Staff.findOne({ email }).select('staffId email password roleId').lean();
+    const staff = await Staff.findOne({ email }).select('staffId name email password roleId').lean();
+
     if (!staff) {
       return res.status(401).json({ message: "Staff not found or inactive" });
     }
@@ -136,24 +134,12 @@ exports.login = async (req, res) => {
     if (!staff._id) {
       return res.status(500).json({ message: "Staff record missing ID" });
     }
-    console.log("Logging in staff:", staff);
-    console.log("staff.roleId:", staff.roleId); // NEW
-    console.log("typeof staff.roleId:", typeof staff.roleId); // NEW
-    console.log("Staff before token:", staff);
-    console.log("Staff before token:", {
+
+    const token = generateToken({
       staffId: staff.staffId,
       email: staff.email,
       roleId: staff.roleId,
-      typeofRoleId: typeof staff.roleId
     });
-
-const token = generateToken({
-  staffId: staff.staffId,
-  email: staff.email,
-  roleId: staff.roleId,
-});
-
-
 
     res.status(200).json({
       message: "Login successful",
@@ -166,11 +152,10 @@ const token = generateToken({
       },
     });
   } catch (err) {
-    console.error("Login error:", err.message, err.stack); // 
+    console.error("Login error:", err.message, err.stack);
     res.status(500).json({ message: "Server Error", error: err.message });
-}
-;
-  };
+  }
+};
 
 
 //Reset password
@@ -186,7 +171,7 @@ exports.resetPassword = async (req, res) => {
     const defaultPassword = "1234";
     const hashedPassword = await bcrypt.hash(defaultPassword, 10);
 
-    staff.password = defaultPassword;
+    staff.password = hashedPassword;
     await staff.save();
 
     res.status(200).json({
@@ -218,6 +203,7 @@ exports.getAllStaff=async(req,res)=>{
         res.status(500).json({message:"Error fetching staff list",error:err.message});
     }
 };
+
 //update staff
 exports.updateStaff = async (req, res) => {
   try {
@@ -238,16 +224,15 @@ exports.updateStaff = async (req, res) => {
     if (!staff) {
       return res.status(404).json({ message: "Staff not found" });
     }
-    // Check if roleId is valid (1-5 are valid role IDs)
     if (roleId && (roleId < 1 || roleId > 5)) {
       return res.status(400).json({ message: "Invalid roleId" });
     }
     if ((roleId === 2 && age < 25) || (roleId !== 2 && age < 18)) {
       return res.status(400).json({ message: "Age does not meet role requirements" });
     }
-    const existing = await Staff.findOne({ email, roleId, _id: { $ne: id } });
+    const existing = await Staff.findOne({ email, _id: { $ne: id } });
     if (existing) {
-      return res.status(409).json({ message: "Another staff with this email and role exists" });
+      return res.status(409).json({ message: "Another staff with this email exists" });
     }
     staff.name = name || staff.name;
     staff.email = email || staff.email;
@@ -255,34 +240,29 @@ exports.updateStaff = async (req, res) => {
     staff.contactNo = contactNo || staff.contactNo;
     staff.age = age || staff.age;
     staff.roleId = roleId || staff.roleId;
-    staff.isActive= isActive || staff.isActive;
-    // Doctor-specific fields
-    if (roleId === 2) {
-      if (!specializationId || !consultationFee || !workingDays) {
-        return res.status(400).json({
-          message: "Specialization, consultation fee, and working days are required for doctors",
-        });
-      }
-      staff.specializationId = specializationId;
-      staff.consultationFee = consultationFee;
-      staff.workingDays = workingDays;
-    } else if (roleId) {
-      // Clear doctor-only fields if not a doctor
+    staff.isActive= isActive !== undefined ? isActive : staff.isActive;
+    
+    if (staff.roleId === 2) {
+      if (specializationId) staff.specializationId = specializationId;
+      if (consultationFee) staff.consultationFee = consultationFee;
+      if (workingDays) staff.workingDays = workingDays;
+    } else {
       staff.specializationId = undefined;
       staff.consultationFee = undefined;
       staff.workingDays = undefined;
     }
-    await staff.save();
+    
+    const updatedStaff = await staff.save();
 
     res.status(200).json({
       success: true,
       message: "Staff updated successfully",
-      data: staff,
+      data: updatedStaff,
     });
     } catch (error) {
     console.error("Error updating staff:", error);
     res.status(500).json({ message: "Internal server error", error });
-}
+  }
 };
 
 // Get staff by ID
@@ -290,7 +270,7 @@ exports.getStaffById = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const staff = await Staff.findById(id);
+    const staff = await Staff.findById(id).select("-password");
 
     if (!staff) {
       return res.status(404).json({ message: "Staff not found" });

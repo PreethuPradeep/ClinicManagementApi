@@ -32,11 +32,12 @@ const scheduleAppointment = async (req, res) => {
 
     // Check if doctor exists and is a doctor
     const doctor = await Staff.findById(doctorId);
-    if (!doctor || doctor.role !== 'doctor') {
+    
+    if (!doctor || doctor.roleId !== 2) {
       return res.status(404).json({ message: 'Doctor not found' });
     }
 
-    // Check for appointment conflicts
+  
     const appointmentDateObj = new Date(appointmentDate);
     const existingAppointment = await Appointment.findOne({
       doctor: doctorId,
@@ -60,7 +61,8 @@ const scheduleAppointment = async (req, res) => {
       notes,
       symptoms,
       priority,
-      scheduledBy: req.Staff._id
+      // FIX: Use the correct authenticated user object and property
+      scheduledBy: req.staff.id
     });
 
     await appointment.save();
@@ -211,7 +213,7 @@ const cancelAppointment = async (req, res) => {
     }
 
     appointment.status = 'cancelled';
-    appointment.cancelledBy = req.Staff._id;
+    appointment.cancelledBy = req.staff.id;
     appointment.cancellationReason = cancellationReason;
     appointment.cancellationDate = new Date();
 
@@ -351,4 +353,4 @@ module.exports = {
   listAppointmentsByPatient,
   listAppointmentsByDoctor,
   getAppointmentsByStatus
-}; 
+};

@@ -32,20 +32,12 @@ const validatePatientUpdate = [
 
 // Routes
 
-
-// Register Patient: POST /api/patients
 router.post('/register',authenticateToken, authorizeRoles("3"), validatePatientRegistration, registerPatient);
 
-// Update Patient Information: PUT /api/patients/{patientId}
+
 router.put('/update/:patientId',authenticateToken, authorizeRoles('3'), validatePatientUpdate, updatePatient);
-
-// Get Patient by ID: GET /api/patients/{patientId}
 router.get('/getPatientsById/:patientId',authenticateToken, authorizeRoles(["3","2"]), getPatientById);
-
-// List All Patients: GET /api/patients
 router.get('/getAllPatients',authenticateToken, authorizeRoles(["2","3"]), listAllPatients);
-
-// Deactivate Patient: PATCH /api/patients/{patientId}/deactivate
 router.patch('/deactivate/:patientId',authenticateToken, authorizeRoles("3"), deactivatePatient);
 
 module.exports = router; 

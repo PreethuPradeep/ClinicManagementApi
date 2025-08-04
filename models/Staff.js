@@ -20,8 +20,8 @@ const staffSchema = new mongoose.Schema({
     type: String,
     required: true,
     match: [/^\d{10}$/,'Contact number must be exactly 10 digits']},
-  password: { type: String, required: true }, 
-
+    password: { type: String, required: true }, 
+    roleId: { type: Number, required: true },
   // If role is doctor (roleId === 2)
   specializationId: {
     type: String,

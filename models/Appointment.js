@@ -3,7 +3,6 @@ const mongoose = require('mongoose');
 const appointmentSchema = new mongoose.Schema({
   appointmentId: {
     type: String,
-    required: true,
     unique: true
   },
   patient: {

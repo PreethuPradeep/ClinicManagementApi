@@ -50,7 +50,7 @@ const generateAppointmentBill = async (req, res) => {
       insuranceDetails,
       dueDate: new Date(dueDate),
       notes,
-      generatedBy: req.staff._id
+      generatedBy: req.staff.id // Corrected to use req.staff.id
     });
 
     await billing.save();
@@ -273,4 +273,4 @@ module.exports = {
   listBillsByDateRange,
   getBillById,
   processPayment
-}; 
+};

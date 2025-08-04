@@ -1,13 +1,21 @@
 const Medicine = require('../models/Medicine');
+const { validationResult } = require('express-validator');
+const mongoose = require('mongoose');
 
 // Add New Medicine
 exports.addMedicine = async (req, res) => {
   try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+
     const medicineData = req.body;
     const medicine = new Medicine(medicineData);
     await medicine.save();
     res.status(201).json({ message: 'Medicine added successfully', medicine });
   } catch (err) {
+    console.error("Error adding medicine:", err);
     res.status(500).json({ message: 'Server error', error: err.message });
   }
 };
@@ -18,13 +26,18 @@ exports.updateMedicine = async (req, res) => {
     const { medicineId } = req.params;
     const updateData = req.body;
     
-    const medicine = await Medicine.findByIdAndUpdate(medicineId, updateData, { new: true });
+    if (!mongoose.Types.ObjectId.isValid(medicineId)) {
+        return res.status(400).json({ message: 'Invalid medicine ID format' });
+    }
+    
+    const medicine = await Medicine.findByIdAndUpdate(medicineId, updateData, { new: true, runValidators: true });
     if (!medicine) {
       return res.status(404).json({ message: 'Medicine not found' });
     }
     
     res.json({ message: 'Medicine updated successfully', medicine });
   } catch (err) {
+    console.error("Error updating medicine:", err);
     res.status(500).json({ message: 'Server error', error: err.message });
   }
 };
@@ -33,6 +46,11 @@ exports.updateMedicine = async (req, res) => {
 exports.getMedicineById = async (req, res) => {
   try {
     const { medicineId } = req.params;
+    
+    if (!mongoose.Types.ObjectId.isValid(medicineId)) {
+        return res.status(400).json({ message: 'Invalid medicine ID format' });
+    }
+
     const medicine = await Medicine.findById(medicineId);
     
     if (!medicine) {
@@ -41,6 +59,7 @@ exports.getMedicineById = async (req, res) => {
     
     res.json(medicine);
   } catch (err) {
+    console.error("Error getting medicine by ID:", err);
     res.status(500).json({ message: 'Server error', error: err.message });
   }
 };
@@ -51,6 +70,7 @@ exports.listAllMedicines = async (req, res) => {
     const medicines = await Medicine.find({ isActive: true });
     res.json(medicines);
   } catch (err) {
+    console.error("Error listing all medicines:", err);
     res.status(500).json({ message: 'Server error', error: err.message });
   }
 };
@@ -59,6 +79,11 @@ exports.listAllMedicines = async (req, res) => {
 exports.deactivateMedicine = async (req, res) => {
   try {
     const { medicineId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(medicineId)) {
+        return res.status(400).json({ message: 'Invalid medicine ID format' });
+    }
+
     const medicine = await Medicine.findById(medicineId);
     
     if (!medicine) {
@@ -70,6 +95,7 @@ exports.deactivateMedicine = async (req, res) => {
     
     res.json({ message: 'Medicine deactivated successfully' });
   } catch (err) {
+    console.error("Error deactivating medicine:", err);
     res.status(500).json({ message: 'Server error', error: err.message });
   }
-}; 
+};

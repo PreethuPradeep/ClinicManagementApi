@@ -5,7 +5,7 @@ const generateToken = require('../utils/generateToken');
 // Register Patient
 const registerPatient = async (req, res) => {
   try {
-    const { name, age, gender, address, contactNo, bloodGroup } = req.body;
+    const { name, email, phone, dateOfBirth, gender, address, emergencyContact, allergies, bloodGroup } = req.body;
 
     const lastPatient = await Patient.findOne().sort({ createdAt: -1 });
     let newPatientId = 'PAT001';
@@ -15,22 +15,21 @@ const registerPatient = async (req, res) => {
       newPatientId = `PAT${nextId.toString().padStart(3, '0')}`;
     }
 
-    console.log("req.staff in registerPatient:", req.staff);
     const registeredBy = req.staff.id;
 
-    if (!registeredBy) {
-      return res.status(401).json({ message: "No staff ID" });
-    }
-    if (!req.staff || !req.staff._id) {
+    if (!req.staff || !req.staff.id) {
       return res.status(401).json({ message: "Staff not authenticated" });
     }
     const newPatient = new Patient({
       patientId: newPatientId,
       name,
-      age,
+      email,
+      phone,
+      dateOfBirth,
       gender,
       address,
-      contactNo,
+      emergencyContact,
+      allergies,
       bloodGroup,
       registeredBy,
     });
@@ -106,9 +105,10 @@ const getPatientById = async (req, res) => {
 const listAllPatients = async (req, res) => {
   try {
     const page = parseInt(req.query.page) || 1;
-  const limit = parseInt(req.query.limit) || 10;
+    const limit = parseInt(req.query.limit) || 10;
+    const { search, status } = req.query;
 
-    
+
     const query = {};
     
     // Search functionality
@@ -178,4 +178,4 @@ module.exports = {
   getPatientById,
   listAllPatients,
   deactivatePatient
-}; 
+};
