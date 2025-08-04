@@ -205,54 +205,20 @@ exports.getAllStaff=async(req,res)=>{
 };
 
 //update staff
+//update staff
 exports.updateStaff = async (req, res) => {
   try {
     const { id } = req.params;
-    const {
-      name,
-      email,
-      address,
-      contactNo,
-      age,
-      roleId,
-      specializationId,
-      consultationFee,
-      workingDays,
-      isActive
-    } = req.body;
-    const staff = await Staff.findById(id);
-    if (!staff) {
+    const updateData = req.body;
+
+    // Use findByIdAndUpdate which is more efficient for updates
+    // { new: true } returns the updated document
+    // { runValidators: true } ensures basic model validation (like 'required' on name) still runs
+    const updatedStaff = await Staff.findByIdAndUpdate(id, updateData, { new: true, runValidators: true });
+
+    if (!updatedStaff) {
       return res.status(404).json({ message: "Staff not found" });
     }
-    if (roleId && (roleId < 1 || roleId > 5)) {
-      return res.status(400).json({ message: "Invalid roleId" });
-    }
-    if ((roleId === 2 && age < 25) || (roleId !== 2 && age < 18)) {
-      return res.status(400).json({ message: "Age does not meet role requirements" });
-    }
-    const existing = await Staff.findOne({ email, _id: { $ne: id } });
-    if (existing) {
-      return res.status(409).json({ message: "Another staff with this email exists" });
-    }
-    staff.name = name || staff.name;
-    staff.email = email || staff.email;
-    staff.address = address || staff.address;
-    staff.contactNo = contactNo || staff.contactNo;
-    staff.age = age || staff.age;
-    staff.roleId = roleId || staff.roleId;
-    staff.isActive= isActive !== undefined ? isActive : staff.isActive;
-    
-    if (staff.roleId === 2) {
-      if (specializationId) staff.specializationId = specializationId;
-      if (consultationFee) staff.consultationFee = consultationFee;
-      if (workingDays) staff.workingDays = workingDays;
-    } else {
-      staff.specializationId = undefined;
-      staff.consultationFee = undefined;
-      staff.workingDays = undefined;
-    }
-    
-    const updatedStaff = await staff.save();
 
     res.status(200).json({
       success: true,
@@ -261,6 +227,10 @@ exports.updateStaff = async (req, res) => {
     });
     } catch (error) {
     console.error("Error updating staff:", error);
+    // This will now catch any remaining validation errors during the update
+    if (error.name === 'ValidationError') {
+        return res.status(400).json({ message: "Staff validation failed", error: error.message });
+    }
     res.status(500).json({ message: "Internal server error", error });
   }
 };

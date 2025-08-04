@@ -3,7 +3,6 @@ const mongoose = require('mongoose');
 const billingSchema = new mongoose.Schema({
   billingId: {
     type: String,
-    required: true,
     unique: true
   },
   appointment: {
@@ -45,7 +44,6 @@ const billingSchema = new mongoose.Schema({
   },
   totalAmount: {
     type: Number,
-    required: true,
     min: 0
   },
   paidAmount: {
@@ -94,7 +92,7 @@ const billingSchema = new mongoose.Schema({
   }
 }, { timestamps: true });
 
-// Generate billing ID before saving
+// Generate billing ID and calculate totals before saving
 billingSchema.pre('save', async function(next) {
   if (this.isNew && !this.billingId) {
     const count = await this.constructor.countDocuments();
@@ -127,4 +125,4 @@ billingSchema.index({ patient: 1 });
 billingSchema.index({ billingDate: 1 });
 billingSchema.index({ paymentStatus: 1 });
 
-module.exports = mongoose.model('Billing', billingSchema); 
+module.exports = mongoose.model('Billing', billingSchema);

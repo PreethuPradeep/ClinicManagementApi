@@ -2,7 +2,8 @@ const mongoose = require('mongoose');
 
 const ConsultationSchema = new mongoose.Schema({
   appointmentId: { type: String, required: true },
-  doctor: { type: mongoose.Schema.Types.ObjectId, ref: 'Doctor', required: true },
+  // FIX: Change the reference from 'Doctor' to 'Staff'
+  doctor: { type: mongoose.Schema.Types.ObjectId, ref: 'Staff', required: true },
   patientId: { type: String, required: true },
   symptoms: { type: String },
   diagnosis: { type: String },
@@ -12,4 +13,4 @@ const ConsultationSchema = new mongoose.Schema({
   isActive: { type: Boolean, default: true }
 }, { timestamps: true });
 
-module.exports = mongoose.model('Consultation', ConsultationSchema); 
+module.exports = mongoose.model('Consultation', ConsultationSchema);

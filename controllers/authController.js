@@ -71,3 +71,34 @@ exports.authenticateToken = async (req, res, next) => {
     return res.status(403).json({ message: "Invalid or expired token" });
   }
 };
+
+exports.changePassword = async (req, res) => {
+    const { currentPassword, newPassword } = req.body;
+    const staffId = req.staff.id; // Get the user's ID from the JWT token
+
+    try {
+        // Find the staff member in the database
+        const staff = await Staff.findById(staffId);
+        if (!staff) {
+            return res.status(404).json({ message: 'Staff not found' });
+        }
+
+        // Compare the provided current password with the one in the database
+        const isMatch = await bcryptjs.compare(currentPassword, staff.password);
+        if (!isMatch) {
+            return res.status(401).json({ message: 'Incorrect current password' });
+        }
+
+        // Hash the new password
+        const hashedPassword = await bcryptjs.hash(newPassword, 10);
+
+        // Update the password in the database
+        staff.password = hashedPassword;
+        await staff.save();
+
+        res.status(200).json({ message: 'Password changed successfully' });
+    } catch (error) {
+        console.error("Error changing password:", error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};

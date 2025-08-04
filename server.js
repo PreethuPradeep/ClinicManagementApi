@@ -10,6 +10,9 @@ const labTestRoutes = require('./routes/labTestRoutes');
 const patientRoutes = require('./routes/patientRoutes');
 const appointmentRoutes = require('./routes/appointmentRoutes');
 const billingRoutes = require('./routes/billingRoutes');
+// FIX: Add this line to import the consultation routes
+const consultationRoutes = require('./routes/consultationRoutes'); 
+
 dotenv.config();
 
 const app = express();
@@ -31,6 +34,8 @@ app.use('/api/labtests', labTestRoutes);
 app.use('/api/patients', patientRoutes);
 app.use('/api/appointments', appointmentRoutes);
 app.use('/api/billing', billingRoutes);
+// This line will now work correctly
+app.use('/api/consultations', consultationRoutes);
 
 // Error handling middleware (must be last)
 app.use((err, req, res, next) => {

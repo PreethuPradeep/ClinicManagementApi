@@ -42,16 +42,16 @@ const validateAppointmentCancellation = [
 // Routes
 
 // Schedule Appointment: POST /api/appointments
-router.post('/',authenticateToken,authorizeRoles("3"),validateAppointmentSchedule, scheduleAppointment);
+router.post('/addAppointment',authenticateToken,authorizeRoles("3"),validateAppointmentSchedule, scheduleAppointment);
 
 // Update Appointment: PUT /api/appointments/{appointmentId}
-router.put('/:appointmentId',authenticateToken,authorizeRoles("3"), validateAppointmentUpdate, updateAppointment);
+router.put('/update/:appointmentId',authenticateToken,authorizeRoles("3"), validateAppointmentUpdate, updateAppointment);
 
 // Get Appointment by ID: GET /api/appointments/{appointmentId}
-router.get('/:appointmentId',authenticateToken,authorizeRoles("3"), getAppointmentById);
+router.get('/getById/:appointmentId',authenticateToken,authorizeRoles("3"), getAppointmentById);
 
 // List Appointments by Date: GET /api/appointments?date={appointmentDate}
-router.get('/',authenticateToken,authorizeRoles("3"), listAppointmentsByDate);
+router.get('/getAll/',authenticateToken,authorizeRoles("3"), listAppointmentsByDate);
 
 // Cancel Appointment: PATCH /api/appointments/{appointmentId}/cancel
 router.patch('/:appointmentId/cancel',authenticateToken,authorizeRoles("3"), validateAppointmentCancellation, cancelAppointment);

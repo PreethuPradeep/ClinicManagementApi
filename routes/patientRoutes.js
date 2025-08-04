@@ -36,7 +36,7 @@ router.post('/register',authenticateToken, authorizeRoles("3"), validatePatientR
 
 
 router.put('/update/:patientId',authenticateToken, authorizeRoles('3'), validatePatientUpdate, updatePatient);
-router.get('/getPatientsById/:patientId',authenticateToken, authorizeRoles(["3","2"]), getPatientById);
+router.get('/getPatientById/:patientId',authenticateToken, authorizeRoles(["3","2"]), getPatientById);
 router.get('/getAllPatients',authenticateToken, authorizeRoles(["2","3"]), listAllPatients);
 router.patch('/deactivate/:patientId',authenticateToken, authorizeRoles("3"), deactivatePatient);
 

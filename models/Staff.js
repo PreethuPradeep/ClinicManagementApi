@@ -14,33 +14,23 @@ const staffSchema = new mongoose.Schema({
       message: "Age not valid for this role",
     },
   },
-  email: { type: String, required: true, unique: true }, // 
+  email: { type: String, required: true, unique: true },
   address: { type: String },
   contactNo: {
     type: String,
     required: true,
     match: [/^\d{10}$/,'Contact number must be exactly 10 digits']},
-    password: { type: String, required: true }, 
-    roleId: { type: Number, required: true },
-  // If role is doctor (roleId === 2)
+  password: { type: String, required: true },
+  roleId: { type: Number, required: true },
   specializationId: {
     type: String,
     ref: "Specialization",
-    required: function () {
-      return this.roleId === 2;
-    },
   },
   consultationFee: {
     type: Number,
-    required: function () {
-      return this.roleId === 2;
-    },
   },
   workingDays: {
     type: [String],
-    required: function () {
-      return this.roleId === 2;
-    },
   },
 
   isActive: { type: Boolean, default: true },
